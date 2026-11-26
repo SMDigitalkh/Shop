@@ -1,0 +1,1159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>SM Service KH — Digital Store</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Khmer:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Inter"', '"Noto Sans Khmer"', 'sans-serif'],
+          },
+          boxShadow: {
+            'card': '0 4px 20px -2px rgba(2, 132, 199, 0.08)',
+            'card-hover': '0 14px 28px -6px rgba(2, 132, 199, 0.18)',
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', 'Noto Sans Khmer', sans-serif;
+      background-color: #F4F9FF;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    .modal-backdrop {
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.22s ease;
+    }
+    .modal-backdrop.active {
+      opacity: 1;
+      pointer-events: auto;
+    }
+    .modal-panel {
+      transform: translateY(20px) scale(0.97);
+      transition: transform 0.24s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .modal-backdrop.active .modal-panel {
+      transform: translateY(0) scale(1);
+    }
+  </style>
+  <style id="cloud-custom-css"></style>
+</head>
+<body class="text-slate-800 antialiased min-h-screen pb-24 selection:bg-sky-200 selection:text-sky-900">
+
+  <!-- Cloud Custom Banner / HTML Override Slot -->
+  <div id="cloudCustomHtmlSlot"></div>
+
+  <!-- Main Container (No Header Bar — Clean Mobile-First Box Store) -->
+  <main class="max-w-5xl mx-auto px-3.5 sm:px-6 pt-4 sm:pt-6">
+
+    <!-- Top Floating Search & Menu Icon Bar -->
+    <div class="flex items-center gap-2.5 mb-4">
+      <!-- Search Input Box -->
+      <div class="relative flex-1">
+        <svg class="w-4 h-4 text-sky-500 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11A6 6 0 115 11a6 6 0 0112 0z" />
+        </svg>
+        <input
+          id="searchInput"
+          type="text"
+          oninput="renderProducts()"
+          placeholder="Search products, apps, services..."
+          class="w-full pl-10 pr-4 py-3 rounded-2xl bg-white border border-sky-100 text-sm font-medium text-slate-700 placeholder-slate-400 shadow-sm focus:outline-none focus:ring-2 focus:ring-sky-400/50 focus:border-sky-400 transition"
+        />
+      </div>
+
+      <!-- Admin Active Pill (Only visible when khala8088@gmail.com is signed in) -->
+      <span id="adminBadgePill" class="hidden px-3 py-2 rounded-2xl bg-sky-500 text-white text-xs font-bold shadow-sm whitespace-nowrap">
+        Admin
+      </span>
+
+      <!-- Menu Icon Button (Contains Login & Admin Controls) -->
+      <div class="relative">
+        <button
+          id="menuBtn"
+          onclick="toggleMenuPopover()"
+          aria-label="Menu & Login"
+          class="w-12 h-12 rounded-2xl bg-white border border-sky-100 text-sky-600 hover:bg-sky-50 active:scale-95 flex items-center justify-center shadow-sm transition cursor-pointer"
+        >
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 7h16M4 12h16M4 17h16" />
+          </svg>
+        </button>
+
+        <!-- Menu Dropdown Popover -->
+        <div
+          id="menuPopover"
+          class="hidden absolute right-0 mt-2 w-72 rounded-3xl bg-white border border-sky-100 shadow-2xl p-3 z-50"
+        >
+          <!-- User Profile Header inside Menu -->
+          <div class="flex items-center gap-3 p-2.5 rounded-2xl bg-sky-50/80 mb-2">
+            <div id="userAvatar" class="w-10 h-10 rounded-xl bg-gradient-to-br from-sky-400 to-blue-600 text-white font-extrabold text-sm flex items-center justify-center shadow-sm">
+              SM
+            </div>
+            <div class="min-w-0 flex-1">
+              <p id="userDisplayName" class="text-xs font-bold text-slate-900 truncate">Guest Visitor</p>
+              <p id="userDisplayEmail" class="text-[11px] text-slate-500 truncate">Browse & Order via Telegram</p>
+            </div>
+          </div>
+
+          <!-- Connection Status -->
+          <div class="px-2.5 py-1.5 mb-2 rounded-xl bg-slate-50 flex items-center justify-between">
+            <span class="text-[10px] font-semibold text-slate-400 uppercase tracking-wider">Status</span>
+            <span id="modeBadge" class="text-[11px] font-bold text-sky-600">Connecting...</span>
+          </div>
+
+          <!-- Google Login Button (Guests) -->
+          <button
+            id="loginGoogleBtn"
+            onclick="handleGoogleLogin()"
+            class="w-full py-2.5 px-3.5 rounded-2xl bg-gradient-to-r from-sky-500 to-blue-600 hover:from-sky-600 hover:to-blue-700 text-white text-xs font-bold flex items-center justify-center gap-2 shadow-sm active:scale-[0.98] transition cursor-pointer"
+          >
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M21.35 11.1h-9.17v2.73h6.51c-.33 3.81-3.5 5.44-6.5 5.44C8.36 19.27 5 16.25 5 12c0-4.1 3.2-7.27 7.2-7.27 3.09 0 4.9 1.97 4.9 1.97L19 4.72S16.56 2 12.1 2C6.42 2 2.03 6.8 2.03 12c0 5.05 4.13 10 10.22 10 5.35 0 9.25-3.67 9.25-9.09 0-1.15-.15-1.81-.15-1.81Z" />
+            </svg>
+            Admin Login (Google)
+          </button>
+
+          <!-- Admin-Only Controls (Hidden for normal users) -->
+          <div id="adminMenuControls" class="hidden space-y-1.5 mt-1">
+            <button
+              onclick="closeMenuPopover(); openProductFormModal();"
+              class="w-full py-2.5 px-3.5 rounded-2xl bg-sky-500 hover:bg-sky-600 text-white text-xs font-bold flex items-center gap-2.5 transition cursor-pointer"
+            >
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+              </svg>
+              + Add New Product Card
+            </button>
+
+            <button
+              onclick="closeMenuPopover(); openCloudCodeModal();"
+              class="w-full py-2.5 px-3.5 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold flex items-center gap-2.5 transition cursor-pointer"
+            >
+              <svg class="w-4 h-4 text-sky-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M17.25 6.75L22.5 12l-5.25 5.25m-10.5 0L1.5 12l5.25-5.25m7.5-3l-4.5 16.5" />
+              </svg>
+              Cloud Live Code & Settings
+            </button>
+          </div>
+
+          <!-- Direct Telegram Support Link -->
+          <a
+            href="https://t.me/smservicekh"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="mt-2 w-full py-2.5 px-3.5 rounded-2xl bg-sky-50 hover:bg-sky-100 text-sky-700 text-xs font-bold flex items-center justify-center gap-2 transition"
+          >
+            <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
+              <path d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"/>
+            </svg>
+            Contact @smservicekh
+          </a>
+
+          <!-- Logout Button (Admin) -->
+          <button
+            id="logoutBtn"
+            onclick="handleLogout()"
+            class="hidden mt-2 w-full py-2 px-3.5 rounded-2xl border border-rose-200 text-rose-600 hover:bg-rose-50 text-xs font-bold transition cursor-pointer"
+          >
+            Sign Out
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Menu Click-Outside Backdrop -->
+    <div id="menuBackdrop" onclick="closeMenuPopover()" class="hidden fixed inset-0 z-40"></div>
+
+    <!-- Category Filter Pills -->
+    <div id="categoryBar" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-3 mb-2"></div>
+
+    <!-- Responsive 2-Column Mobile / 3-4 Column Desktop Product Box Grid -->
+    <div id="productsGrid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4"></div>
+
+    <!-- Empty State -->
+    <div id="emptyState" class="hidden text-center py-16 px-4 bg-white rounded-3xl border border-sky-100 mt-4">
+      <div class="w-14 h-14 rounded-2xl bg-sky-50 text-sky-500 flex items-center justify-center mx-auto mb-3">
+        <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
+        </svg>
+      </div>
+      <h3 class="text-sm font-bold text-slate-800">No products found</h3>
+      <p class="text-xs text-slate-500 mt-1">Try another search or add a new product card as Admin.</p>
+    </div>
+
+  </main>
+
+  <!-- Floating Admin "+" Quick Add Button (Bottom Right) -->
+  <button
+    id="floatingAddBtn"
+    onclick="openProductFormModal()"
+    aria-label="Add Product"
+    class="hidden fixed bottom-6 right-5 w-14 h-14 rounded-2xl bg-gradient-to-br from-sky-500 to-blue-600 text-white shadow-xl shadow-sky-500/30 items-center justify-center hover:scale-105 active:scale-95 transition z-30 cursor-pointer"
+  >
+    <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+      <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+    </svg>
+  </button>
+
+  <!-- =====================================================================
+       1. PRODUCT DETAIL MODAL (CLICK ANY CARD TO OPEN + TELEGRAM BUTTON)
+       ===================================================================== -->
+  <div
+    id="detailModal"
+    onclick="closeModalOnBackdrop(event, 'detailModal')"
+    class="modal-backdrop fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-end sm:items-center justify-center p-0 sm:p-4"
+  >
+    <div class="modal-panel bg-white w-full sm:max-w-lg rounded-t-3xl sm:rounded-3xl overflow-hidden shadow-2xl max-h-[92vh] flex flex-col">
+      <!-- Cover Image Header -->
+      <div class="relative aspect-video w-full bg-slate-100 shrink-0">
+        <img
+          id="detailCover"
+          src=""
+          alt="Product Cover"
+          class="w-full h-full object-cover"
+          onerror="this.src='https://placehold.co/800x450/0EA5E9/FFFFFF?text=SM+Service+KH'"
+        />
+        <button
+          onclick="closeModal('detailModal')"
+          aria-label="Close"
+          class="absolute top-3 right-3 w-9 h-9 rounded-full bg-slate-900/65 text-white hover:bg-slate-900 flex items-center justify-center backdrop-blur-md transition cursor-pointer"
+        >
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+        <span id="detailTag" class="absolute bottom-3 left-3 px-3 py-1 rounded-full bg-white/95 text-sky-600 text-xs font-bold shadow">
+          Digital
+        </span>
+      </div>
+
+      <!-- Detail Body -->
+      <div class="p-5 sm:p-6 overflow-y-auto flex-1">
+        <div class="flex items-start justify-between gap-3">
+          <h2 id="detailTitle" class="text-lg sm:text-xl font-extrabold text-slate-900 leading-snug"></h2>
+          <span id="detailPrice" class="px-3.5 py-1.5 rounded-2xl bg-sky-50 text-sky-600 font-extrabold text-sm sm:text-base whitespace-nowrap"></span>
+        </div>
+
+        <div class="mt-4 p-4 rounded-2xl bg-slate-50 border border-slate-100">
+          <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">Product Details</p>
+          <p id="detailDesc" class="text-sm text-slate-700 whitespace-pre-line leading-relaxed"></p>
+        </div>
+
+        <!-- Admin Edit / Delete Row inside Detail Modal -->
+        <div id="detailAdminActions" class="hidden mt-4 pt-4 border-t border-slate-100 flex items-center gap-2.5">
+          <button
+            id="detailEditBtn"
+            class="flex-1 py-2.5 px-4 rounded-2xl bg-sky-50 hover:bg-sky-100 text-sky-700 text-xs font-bold flex items-center justify-center gap-1.5 transition cursor-pointer"
+          >
+            Edit Cover & Info
+          </button>
+          <button
+            id="detailDeleteBtn"
+            class="py-2.5 px-4 rounded-2xl bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-bold transition cursor-pointer"
+          >
+            Delete
+          </button>
+        </div>
+      </div>
+
+      <!-- Sticky Bottom Telegram Buy Action -->
+      <div class="p-4 sm:p-5 bg-white border-t border-slate-100 flex items-center gap-2.5 shrink-0">
+        <button
+          onclick="copyOrderText()"
+          title="Copy Product Info"
+          class="p-3.5 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition cursor-pointer"
+        >
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+          </svg>
+        </button>
+
+        <a
+          id="telegramOrderBtn"
+          href="https://t.me/smservicekh"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="flex-1 py-3.5 px-5 rounded-2xl bg-gradient-to-r from-sky-500 to-blue-600 hover:from-sky-600 hover:to-blue-700 text-white font-bold text-sm flex items-center justify-center gap-2 shadow-lg shadow-sky-500/25 active:scale-[0.99] transition"
+        >
+          <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
+            <path d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"/>
+          </svg>
+          Buy / Contact Telegram
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       2. ADMIN ADD / EDIT PRODUCT & COVER IMAGE MODAL
+       ===================================================================== -->
+  <div
+    id="productFormModal"
+    onclick="closeModalOnBackdrop(event, 'productFormModal')"
+    class="modal-backdrop fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-end sm:items-center justify-center p-0 sm:p-4"
+  >
+    <div class="modal-panel bg-white w-full sm:max-w-lg rounded-t-3xl sm:rounded-3xl overflow-hidden shadow-2xl max-h-[92vh] flex flex-col">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+        <h3 id="formModalTitle" class="text-base font-extrabold text-slate-900">Add New Product Card</h3>
+        <button onclick="closeModal('productFormModal')" class="w-8 h-8 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center cursor-pointer">
+          ✕
+        </button>
+      </div>
+
+      <form id="productForm" onsubmit="handleSaveProduct(event)" class="p-5 space-y-4 overflow-y-auto">
+        <input type="hidden" id="editProductId" />
+        <input type="hidden" id="existingStoragePath" />
+
+        <!-- Cover Preview & Upload -->
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1.5">Product Cover Box Image</label>
+          <div class="relative aspect-video w-full rounded-2xl overflow-hidden bg-sky-50 border-2 border-dashed border-sky-200 mb-2.5">
+            <img
+              id="coverPreviewImg"
+              src="https://placehold.co/800x450/E0F2FE/0284C7?text=Upload+or+Paste+Cover+URL"
+              alt="Preview"
+              class="w-full h-full object-cover"
+            />
+            <button
+              type="button"
+              id="removeCoverBtn"
+              onclick="clearCoverSelection()"
+              class="hidden absolute top-2.5 right-2.5 px-2.5 py-1 rounded-xl bg-rose-600 text-white text-[11px] font-bold shadow cursor-pointer"
+            >
+              Remove Image
+            </button>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <label class="py-2.5 px-3 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-700 text-xs font-bold text-center cursor-pointer transition">
+              Upload Cover File
+              <input id="coverFileInput" type="file" accept="image/*" onchange="handleCoverFilePreview(event)" class="hidden" />
+            </label>
+            <input
+              id="coverUrlInput"
+              type="url"
+              oninput="handleCoverUrlPreview(this.value)"
+              placeholder="Or paste image URL..."
+              class="px-3 py-2 rounded-xl border border-slate-200 text-xs focus:outline-none focus:border-sky-400"
+            />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2.5">
+          <div class="col-span-2">
+            <label class="block text-xs font-bold text-slate-700 mb-1">Product Title</label>
+            <input id="prodTitleInput" type="text" required placeholder="e.g. CapCut Pro 1 Year" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-sky-400" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Price</label>
+            <input id="prodPriceInput" type="text" required placeholder="$15.00" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-sky-400" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Category Tag</label>
+          <input id="prodTagInput" type="text" placeholder="e.g. Software, Accounts, Gaming" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-sky-400" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Detail Description</label>
+          <textarea id="prodDescInput" rows="4" required placeholder="Write warranty, features, delivery details..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-sky-400"></textarea>
+        </div>
+
+        <button
+          id="saveProductBtn"
+          type="submit"
+          class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-sky-500 to-blue-600 text-white font-bold text-sm shadow-lg shadow-sky-500/25 cursor-pointer"
+        >
+          Save & Publish Product
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       3. CLOUD LIVE CODE & SETTINGS EDITOR (khala8088@gmail.com ONLY)
+       ===================================================================== -->
+  <div
+    id="cloudCodeModal"
+    onclick="closeModalOnBackdrop(event, 'cloudCodeModal')"
+    class="modal-backdrop fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-end sm:items-center justify-center p-0 sm:p-4"
+  >
+    <div class="modal-panel bg-white w-full sm:max-w-lg rounded-t-3xl sm:rounded-3xl overflow-hidden shadow-2xl max-h-[92vh] flex flex-col">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+        <h3 class="text-base font-extrabold text-slate-900">Cloud Live Override & Settings</h3>
+        <button onclick="closeModal('cloudCodeModal')" class="w-8 h-8 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center cursor-pointer">
+          ✕
+        </button>
+      </div>
+
+      <form onsubmit="handleSaveCloudCode(event)" class="p-5 space-y-4 overflow-y-auto">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Telegram Username (Order Destination)</label>
+          <input id="cloudTelegramInput" type="text" placeholder="smservicekh" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-sky-400" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Cloud Custom HTML Banner / Announcement</label>
+          <textarea id="cloudHtmlInput" rows="4" placeholder="<div class='bg-sky-600 text-white text-center text-xs py-2 font-bold'>Flash Sale Today!</div>" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 font-mono text-xs focus:outline-none focus:border-sky-400"></textarea>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Cloud Custom CSS Override</label>
+          <textarea id="cloudCssInput" rows="4" placeholder="body { background-color: #EFF6FF; }" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 font-mono text-xs focus:outline-none focus:border-sky-400"></textarea>
+        </div>
+
+        <button type="submit" class="w-full py-3.5 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm cursor-pointer">
+          Publish Cloud Updates Live
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       4. DELETE CONFIRMATION MODAL
+       ===================================================================== -->
+  <div
+    id="deleteConfirmModal"
+    onclick="closeModalOnBackdrop(event, 'deleteConfirmModal')"
+    class="modal-backdrop fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-4"
+  >
+    <div class="modal-panel bg-white w-full max-w-xs rounded-3xl p-5 text-center shadow-2xl">
+      <h4 class="text-base font-extrabold text-slate-900">Delete Product Card?</h4>
+      <p class="text-xs text-slate-500 mt-1.5">This product and its cover image will be removed permanently.</p>
+      <div class="mt-5 flex items-center gap-2.5">
+        <button onclick="closeModal('deleteConfirmModal')" class="flex-1 py-2.5 rounded-2xl bg-slate-100 text-slate-700 text-xs font-bold cursor-pointer">
+          Cancel
+        </button>
+        <button id="confirmDeleteBtn" class="flex-1 py-2.5 rounded-2xl bg-rose-600 text-white text-xs font-bold cursor-pointer">
+          Yes, Delete
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification Banner -->
+  <div
+    id="toast"
+    class="fixed bottom-6 left-1/2 -translate-x-1/2 px-4 py-2.5 rounded-2xl bg-slate-900/95 text-white text-xs font-semibold shadow-xl opacity-0 pointer-events-none transition-opacity duration-200 z-50 whitespace-nowrap"
+  ></div>
+
+  <!-- =====================================================================
+       APPLICATION LOGIC + FIREBASE MODULAR SDK (v11)
+       ===================================================================== -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
+    import {
+      getAuth,
+      GoogleAuthProvider,
+      signInWithPopup,
+      signOut,
+      onAuthStateChanged
+    } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
+    import {
+      getDatabase,
+      ref as dbRef,
+      push,
+      set,
+      update,
+      remove,
+      onValue
+    } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-database.js";
+    import {
+      getStorage,
+      ref,
+      uploadBytes,
+      getDownloadURL,
+      deleteObject
+    } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-storage.js";
+
+    // =========================================================================
+    // FIREBASE CONFIGURATION (sm-digital-feb8e)
+    // =========================================================================
+    const firebaseConfig = {
+      apiKey: "AIzaSyCJLewUAkeQozaNg04KiDyl3F_r9U90eDM",
+      authDomain: "sm-digital-feb8e.firebaseapp.com",
+      databaseURL: "https://sm-digital-feb8e-default-rtdb.firebaseio.com",
+      projectId: "sm-digital-feb8e",
+      storageBucket: "sm-digital-feb8e.firebasestorage.app",
+      messagingSenderId: "347376603981",
+      appId: "1:347376603981:web:3728b8952f305806a55d04",
+      measurementId: "G-T83GG2CVWY"
+    };
+
+    const ADMIN_EMAIL = "khala8088@gmail.com";
+    const isFirebaseConfigured = Boolean(firebaseConfig.apiKey && firebaseConfig.projectId);
+
+    let app, auth, db, storage;
+    let currentUser = null;
+    let isAdmin = false;
+    let products = [];
+    let selectedCategory = "All";
+    let activeProduct = null;
+    let selectedCoverFile = null;
+    let siteSettings = {
+      telegramUsername: "smservicekh",
+      customHtml: "",
+      customCss: ""
+    };
+
+    const SAMPLE_PRODUCTS = [
+      {
+        id: "sample-1",
+        title: "Adobe Creative Cloud All Apps (1 Year)",
+        price: "$25.00",
+        tag: "Software",
+        coverUrl: "https://placehold.co/800x450/0EA5E9/FFFFFF?text=Adobe+Creative+Cloud",
+        description: "Full access to Photoshop, Premiere Pro, After Effects, Illustrator.\n• Official Adobe Invite to your personal email\n• 100GB Cloud Storage included\n• 1 Year Full Warranty"
+      },
+      {
+        id: "sample-2",
+        title: "CapCut Pro Team / Private (1 Year)",
+        price: "$15.00",
+        tag: "Editing",
+        coverUrl: "https://placehold.co/800x450/0284C7/FFFFFF?text=CapCut+Pro+1+Year",
+        description: "Unlock all Pro transitions, AI captions, 4K export & cloud space.\n• Works on Mobile & PC\n• Fast activation within 5 minutes"
+      }
+    ];
+
+    // =========================================================================
+    // INITIALIZATION (FIREBASE REALTIME DATABASE OR DEMO FALLBACK)
+    // =========================================================================
+    function startApp() {
+      if (isFirebaseConfigured) {
+        try {
+          app = initializeApp(firebaseConfig);
+          auth = getAuth(app);
+          db = getDatabase(app);
+          storage = getStorage(app);
+
+          const modeBadge = document.getElementById("modeBadge");
+          if (modeBadge) modeBadge.textContent = "Connected to Firebase";
+
+          // Listen for Auth changes
+          onAuthStateChanged(auth, (user) => {
+            currentUser = user;
+            isAdmin = !!(user && user.email && user.email.toLowerCase() === ADMIN_EMAIL);
+            updateAuthUI();
+            renderProducts();
+          });
+
+          // Realtime Database Products Listener
+          onValue(dbRef(db, "products"), (snapshot) => {
+            const data = snapshot.val();
+            if (data) {
+              products = Object.entries(data)
+                .map(([id, val]) => ({ id, ...val }))
+                .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+            } else {
+              products = [];
+            }
+            renderCategories();
+            renderProducts();
+          });
+
+          // Realtime Database Cloud Site Settings Listener
+          onValue(dbRef(db, "site_settings/config"), (snapshot) => {
+            if (snapshot.exists()) {
+              siteSettings = { ...siteSettings, ...snapshot.val() };
+              applyCloudOverrides();
+            }
+          });
+        } catch (err) {
+          console.error("Firebase init error:", err);
+          initDemoMode();
+        }
+      } else {
+        initDemoMode();
+      }
+    }
+
+    function initDemoMode() {
+      const modeBadge = document.getElementById("modeBadge");
+      if (modeBadge) modeBadge.textContent = "Local Demo Mode";
+
+      const savedProducts = localStorage.getItem("sm_demo_products");
+      const savedSettings = localStorage.getItem("sm_demo_settings");
+      const savedDemoAdmin = localStorage.getItem("sm_demo_admin");
+
+      products = savedProducts ? JSON.parse(savedProducts) : [...SAMPLE_PRODUCTS];
+      if (savedSettings) siteSettings = JSON.parse(savedSettings);
+      if (savedDemoAdmin === "true") {
+        currentUser = { email: ADMIN_EMAIL, displayName: "SM Admin (Demo)" };
+        isAdmin = true;
+      }
+
+      applyCloudOverrides();
+      updateAuthUI();
+      renderCategories();
+      renderProducts();
+    }
+
+    // =========================================================================
+    // AUTHENTICATION HANDLERS (STRICT khala8088@gmail.com CHECK)
+    // =========================================================================
+    window.handleGoogleLogin = async function () {
+      closeMenuPopover();
+      if (!isFirebaseConfigured) {
+        currentUser = { email: ADMIN_EMAIL, displayName: "SM Admin (Demo)" };
+        isAdmin = true;
+        localStorage.setItem("sm_demo_admin", "true");
+        updateAuthUI();
+        renderProducts();
+        showToast("Demo Admin Logged In (khala8088@gmail.com)");
+        return;
+      }
+
+      try {
+        const provider = new GoogleAuthProvider();
+        provider.setCustomParameters({ prompt: "select_account" });
+        const result = await signInWithPopup(auth, provider);
+        const email = (result.user.email || "").toLowerCase();
+
+        if (email !== ADMIN_EMAIL) {
+          await signOut(auth);
+          showToast("Access Denied: Only khala8088@gmail.com can manage this store.");
+        } else {
+          showToast("Welcome back, Admin!");
+        }
+      } catch (err) {
+        console.error(err);
+        showToast("Login failed: " + (err.message || "Please try again"));
+      }
+    };
+
+    window.handleLogout = async function () {
+      closeMenuPopover();
+      if (!isFirebaseConfigured) {
+        currentUser = null;
+        isAdmin = false;
+        localStorage.removeItem("sm_demo_admin");
+        updateAuthUI();
+        renderProducts();
+        showToast("Signed out");
+        return;
+      }
+
+      try {
+        await signOut(auth);
+        showToast("Signed out successfully");
+      } catch (err) {
+        console.error(err);
+      }
+    };
+
+    function updateAuthUI() {
+      const loginBtn = document.getElementById("loginGoogleBtn");
+      const logoutBtn = document.getElementById("logoutBtn");
+      const adminMenuControls = document.getElementById("adminMenuControls");
+      const floatingAddBtn = document.getElementById("floatingAddBtn");
+      const adminBadgePill = document.getElementById("adminBadgePill");
+      const detailAdminActions = document.getElementById("detailAdminActions");
+      const userDisplayName = document.getElementById("userDisplayName");
+      const userDisplayEmail = document.getElementById("userDisplayEmail");
+      const userAvatar = document.getElementById("userAvatar");
+
+      if (!loginBtn || !logoutBtn) return;
+
+      if (currentUser && isAdmin) {
+        loginBtn.classList.add("hidden");
+        logoutBtn.classList.remove("hidden");
+        adminMenuControls?.classList.remove("hidden");
+        floatingAddBtn?.classList.remove("hidden");
+        floatingAddBtn?.classList.add("flex");
+        adminBadgePill?.classList.remove("hidden");
+        detailAdminActions?.classList.remove("hidden");
+
+        if (userDisplayName) userDisplayName.textContent = currentUser.displayName || "Store Admin";
+        if (userDisplayEmail) userDisplayEmail.textContent = currentUser.email;
+        if (userAvatar) userAvatar.textContent = "AD";
+      } else {
+        loginBtn.classList.remove("hidden");
+        logoutBtn.classList.add("hidden");
+        adminMenuControls?.classList.add("hidden");
+        floatingAddBtn?.classList.add("hidden");
+        floatingAddBtn?.classList.remove("flex");
+        adminBadgePill?.classList.add("hidden");
+        detailAdminActions?.classList.add("hidden");
+
+        if (userDisplayName) userDisplayName.textContent = "Guest Visitor";
+        if (userDisplayEmail) userDisplayEmail.textContent = "Browse & Order via Telegram";
+        if (userAvatar) userAvatar.textContent = "SM";
+      }
+    }
+
+    // =========================================================================
+    // RENDER CATEGORIES & PRODUCT CARDS
+    // =========================================================================
+    function renderCategories() {
+      const bar = document.getElementById("categoryBar");
+      if (!bar) return;
+      const tags = ["All", ...new Set(products.map((p) => p.tag).filter(Boolean))];
+
+      bar.innerHTML = tags
+        .map((tag) => {
+          const active = selectedCategory === tag;
+          return `
+            <button
+              onclick="selectCategory('${escapeHtml(tag)}')"
+              class="px-4 py-2 rounded-full text-xs font-bold whitespace-nowrap transition cursor-pointer ${
+                active
+                  ? "bg-sky-500 text-white shadow-sm shadow-sky-500/25"
+                  : "bg-white text-slate-600 border border-slate-200/80 hover:border-sky-300 hover:text-sky-600"
+              }"
+            >
+              ${escapeHtml(tag)}
+            </button>
+          `;
+        })
+        .join("");
+    }
+
+    window.selectCategory = function (tag) {
+      selectedCategory = tag;
+      renderCategories();
+      renderProducts();
+    };
+
+    function renderProducts() {
+      const grid = document.getElementById("productsGrid");
+      const emptyState = document.getElementById("emptyState");
+      const searchEl = document.getElementById("searchInput");
+      if (!grid || !emptyState) return;
+
+      const keyword = (searchEl ? searchEl.value : "").toLowerCase().trim();
+
+      const filtered = products.filter((item) => {
+        const matchesCat = selectedCategory === "All" || item.tag === selectedCategory;
+        const matchesQuery =
+          !keyword ||
+          (item.title || "").toLowerCase().includes(keyword) ||
+          (item.description || "").toLowerCase().includes(keyword) ||
+          (item.tag || "").toLowerCase().includes(keyword);
+        return matchesCat && matchesQuery;
+      });
+
+      if (filtered.length === 0) {
+        grid.innerHTML = "";
+        emptyState.classList.remove("hidden");
+        return;
+      }
+
+      emptyState.classList.add("hidden");
+      grid.innerHTML = filtered
+        .map(
+          (item) => `
+          <div
+            onclick="openProductDetail('${item.id}')"
+            class="group bg-white rounded-3xl overflow-hidden border border-slate-100 shadow-card hover:shadow-card-hover hover:-translate-y-0.5 active:scale-[0.99] transition-all duration-200 cursor-pointer flex flex-col"
+          >
+            <!-- 16:9 Cover Box -->
+            <div class="relative aspect-video w-full bg-slate-100 overflow-hidden">
+              <img
+                src="${escapeHtml(item.coverUrl)}"
+                alt="${escapeHtml(item.title)}"
+                loading="lazy"
+                class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                onerror="this.src='https://placehold.co/800x450/0EA5E9/FFFFFF?text=SM+Service+KH'"
+              />
+              <!-- Price Pill -->
+              <span class="absolute bottom-2.5 right-2.5 px-2.5 py-1 rounded-xl bg-slate-900/80 backdrop-blur-md text-white text-xs font-extrabold shadow">
+                ${escapeHtml(item.price)}
+              </span>
+              <!-- Category Pill -->
+              ${
+                item.tag
+                  ? `<span class="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full bg-white/90 backdrop-blur-md text-sky-600 text-[10px] font-bold">
+                      ${escapeHtml(item.tag)}
+                    </span>`
+                  : ""
+              }
+            </div>
+
+            <!-- Card Footer -->
+            <div class="p-3.5 sm:p-4 flex-1 flex flex-col justify-between">
+              <h3 class="text-xs sm:text-sm font-bold text-slate-900 line-clamp-2 leading-snug group-hover:text-sky-600 transition">
+                ${escapeHtml(item.title)}
+              </h3>
+              <div class="mt-3 flex items-center justify-between text-[11px] font-semibold text-sky-600">
+                <span>View Details</span>
+                <svg class="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" />
+                </svg>
+              </div>
+            </div>
+          </div>
+        `
+        )
+        .join("");
+    }
+    window.renderProducts = renderProducts;
+
+    // =========================================================================
+    // PRODUCT DETAIL MODAL & TELEGRAM ORDER LINK
+    // =========================================================================
+    window.openProductDetail = function (productId) {
+      const item = products.find((p) => p.id === productId);
+      if (!item) return;
+      activeProduct = item;
+
+      document.getElementById("detailCover").src = item.coverUrl;
+      document.getElementById("detailTag").textContent = item.tag || "Digital";
+      document.getElementById("detailTitle").textContent = item.title;
+      document.getElementById("detailPrice").textContent = item.price;
+      document.getElementById("detailDesc").textContent = item.description;
+
+      const tgUser = (siteSettings.telegramUsername || "smservicekh").replace(/^@/, "");
+      const prefillText = encodeURIComponent(
+        `សួស្តី Admin! ខ្ញុំចាប់អារម្មណ៍ទិញ៖\n• ${item.title} (${item.price})`
+      );
+      document.getElementById("telegramOrderBtn").href = `https://t.me/${tgUser}?text=${prefillText}`;
+
+      document.getElementById("detailEditBtn").onclick = () => {
+        closeModal("detailModal");
+        openProductFormModal(item);
+      };
+      document.getElementById("detailDeleteBtn").onclick = () => {
+        openDeleteConfirm(item);
+      };
+
+      openModal("detailModal");
+    };
+
+    window.copyOrderText = function () {
+      if (!activeProduct) return;
+      const text = `${activeProduct.title} - ${activeProduct.price}\n${activeProduct.description}\nContact: https://t.me/${siteSettings.telegramUsername || "smservicekh"}`;
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand("copy");
+      document.body.removeChild(ta);
+      showToast("Copied product info to clipboard!");
+    };
+
+    // =========================================================================
+    // ADMIN ADD / EDIT / DELETE PRODUCT & COVER UPLOAD
+    // =========================================================================
+    window.openProductFormModal = function (item = null) {
+      if (!isAdmin) {
+        showToast("Admin access required.");
+        return;
+      }
+
+      selectedCoverFile = null;
+      document.getElementById("coverFileInput").value = "";
+
+      if (item) {
+        document.getElementById("formModalTitle").textContent = "Edit Product & Cover";
+        document.getElementById("editProductId").value = item.id;
+        document.getElementById("existingStoragePath").value = item.storagePath || "";
+        document.getElementById("prodTitleInput").value = item.title || "";
+        document.getElementById("prodPriceInput").value = item.price || "";
+        document.getElementById("prodTagInput").value = item.tag || "";
+        document.getElementById("prodDescInput").value = item.description || "";
+        document.getElementById("coverUrlInput").value = item.coverUrl || "";
+        document.getElementById("coverPreviewImg").src = item.coverUrl;
+        document.getElementById("removeCoverBtn").classList.remove("hidden");
+      } else {
+        document.getElementById("formModalTitle").textContent = "Add New Product Card";
+        document.getElementById("editProductId").value = "";
+        document.getElementById("existingStoragePath").value = "";
+        document.getElementById("productForm").reset();
+        document.getElementById("coverPreviewImg").src =
+          "https://placehold.co/800x450/E0F2FE/0284C7?text=Upload+or+Paste+Cover+URL";
+        document.getElementById("removeCoverBtn").classList.add("hidden");
+      }
+
+      openModal("productFormModal");
+    };
+
+    window.handleCoverFilePreview = function (event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      selectedCoverFile = file;
+
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        document.getElementById("coverPreviewImg").src = e.target.result;
+        document.getElementById("removeCoverBtn").classList.remove("hidden");
+      };
+      reader.readAsDataURL(file);
+    };
+
+    window.handleCoverUrlPreview = function (url) {
+      if (!url) return;
+      selectedCoverFile = null;
+      document.getElementById("coverPreviewImg").src = url;
+      document.getElementById("removeCoverBtn").classList.remove("hidden");
+    };
+
+    window.clearCoverSelection = function () {
+      selectedCoverFile = null;
+      document.getElementById("coverFileInput").value = "";
+      document.getElementById("coverUrlInput").value = "";
+      document.getElementById("coverPreviewImg").src =
+        "https://placehold.co/800x450/E0F2FE/0284C7?text=Upload+or+Paste+Cover+URL";
+      document.getElementById("removeCoverBtn").classList.add("hidden");
+    };
+
+    window.handleSaveProduct = async function (event) {
+      event.preventDefault();
+      if (!isAdmin) return;
+
+      const saveBtn = document.getElementById("saveProductBtn");
+      saveBtn.disabled = true;
+      saveBtn.textContent = "Uploading & Saving...";
+
+      try {
+        const editId = document.getElementById("editProductId").value;
+        const oldStoragePath = document.getElementById("existingStoragePath").value;
+        const title = document.getElementById("prodTitleInput").value.trim();
+        const price = document.getElementById("prodPriceInput").value.trim();
+        const tag = document.getElementById("prodTagInput").value.trim();
+        const description = document.getElementById("prodDescInput").value.trim();
+        let coverUrl = document.getElementById("coverUrlInput").value.trim();
+        let storagePath = oldStoragePath;
+
+        if (isFirebaseConfigured) {
+          if (selectedCoverFile) {
+            if (oldStoragePath) {
+              try {
+                await deleteObject(ref(storage, oldStoragePath));
+              } catch (_) {}
+            }
+            storagePath = `covers/${Date.now()}_${selectedCoverFile.name}`;
+            const storageRef = ref(storage, storagePath);
+            await uploadBytes(storageRef, selectedCoverFile);
+            coverUrl = await getDownloadURL(storageRef);
+          }
+
+          if (!coverUrl) {
+            coverUrl = "https://placehold.co/800x450/0EA5E9/FFFFFF?text=SM+Service+KH";
+          }
+
+          const payload = {
+            title,
+            price,
+            tag,
+            description,
+            coverUrl,
+            storagePath,
+            updatedAt: Date.now()
+          };
+
+          if (editId) {
+            await update(dbRef(db, `products/${editId}`), payload);
+            showToast("Product updated live!");
+          } else {
+            payload.createdAt = Date.now();
+            const newProdRef = push(dbRef(db, "products"));
+            await set(newProdRef, payload);
+            showToast("New product published!");
+          }
+        } else {
+          if (selectedCoverFile) {
+            coverUrl = document.getElementById("coverPreviewImg").src;
+          }
+          if (!coverUrl) {
+            coverUrl = "https://placehold.co/800x450/0EA5E9/FFFFFF?text=SM+Service+KH";
+          }
+
+          if (editId) {
+            products = products.map((p) =>
+              p.id === editId ? { ...p, title, price, tag, description, coverUrl } : p
+            );
+            showToast("Updated in Demo Mode!");
+          } else {
+            products.unshift({
+              id: "demo-" + Date.now(),
+              title,
+              price,
+              tag,
+              description,
+              coverUrl,
+              storagePath: ""
+            });
+            showToast("Added in Demo Mode!");
+          }
+
+          localStorage.setItem("sm_demo_products", JSON.stringify(products));
+          renderCategories();
+          renderProducts();
+        }
+
+        closeModal("productFormModal");
+      } catch (err) {
+        console.error(err);
+        showToast("Error saving product: " + err.message);
+      } finally {
+        saveBtn.disabled = false;
+        saveBtn.textContent = "Save & Publish Product";
+      }
+    };
+
+    function openDeleteConfirm(item) {
+      if (!isAdmin) return;
+      const btn = document.getElementById("confirmDeleteBtn");
+      btn.onclick = async () => {
+        btn.disabled = true;
+        btn.textContent = "Deleting...";
+        try {
+          if (isFirebaseConfigured) {
+            if (item.storagePath) {
+              try {
+                await deleteObject(ref(storage, item.storagePath));
+              } catch (_) {}
+            }
+            await remove(dbRef(db, `products/${item.id}`));
+          } else {
+            products = products.filter((p) => p.id !== item.id);
+            localStorage.setItem("sm_demo_products", JSON.stringify(products));
+            renderCategories();
+            renderProducts();
+          }
+          closeModal("deleteConfirmModal");
+          closeModal("detailModal");
+          showToast("Product card deleted.");
+        } catch (err) {
+          console.error(err);
+          showToast("Delete failed: " + err.message);
+        } finally {
+          btn.disabled = false;
+          btn.textContent = "Yes, Delete";
+        }
+      };
+      openModal("deleteConfirmModal");
+    }
+
+    // =========================================================================
+    // CLOUD LIVE OVERRIDE EDITOR (khala8088@gmail.com ONLY)
+    // =========================================================================
+    window.openCloudCodeModal = function () {
+      if (!isAdmin) return;
+      document.getElementById("cloudTelegramInput").value =
+        siteSettings.telegramUsername || "smservicekh";
+      document.getElementById("cloudHtmlInput").value = siteSettings.customHtml || "";
+      document.getElementById("cloudCssInput").value = siteSettings.customCss || "";
+      openModal("cloudCodeModal");
+    };
+
+    window.handleSaveCloudCode = async function (event) {
+      event.preventDefault();
+      if (!isAdmin) return;
+
+      const telegramUsername =
+        document.getElementById("cloudTelegramInput").value.trim().replace(/^@/, "") ||
+        "smservicekh";
+      const customHtml = document.getElementById("cloudHtmlInput").value;
+      const customCss = document.getElementById("cloudCssInput").value;
+
+      siteSettings = { telegramUsername, customHtml, customCss };
+
+      try {
+        if (isFirebaseConfigured) {
+          await set(dbRef(db, "site_settings/config"), siteSettings);
+        } else {
+          localStorage.setItem("sm_demo_settings", JSON.stringify(siteSettings));
+        }
+        applyCloudOverrides();
+        closeModal("cloudCodeModal");
+        showToast("Cloud updates published live!");
+      } catch (err) {
+        console.error(err);
+        showToast("Failed to publish: " + err.message);
+      }
+    };
+
+    function applyCloudOverrides() {
+      const htmlSlot = document.getElementById("cloudCustomHtmlSlot");
+      const cssSlot = document.getElementById("cloud-custom-css");
+      if (htmlSlot) htmlSlot.innerHTML = siteSettings.customHtml || "";
+      if (cssSlot) cssSlot.textContent = siteSettings.customCss || "";
+    }
+
+    // =========================================================================
+    // UI HELPERS (MENU POPOVER, MODALS, TOAST, SANITIZATION)
+    // =========================================================================
+    window.toggleMenuPopover = function () {
+      const pop = document.getElementById("menuPopover");
+      const back = document.getElementById("menuBackdrop");
+      if (!pop || !back) return;
+      const isHidden = pop.classList.contains("hidden");
+      if (isHidden) {
+        pop.classList.remove("hidden");
+        back.classList.remove("hidden");
+      } else {
+        closeMenuPopover();
+      }
+    };
+
+    window.closeMenuPopover = function () {
+      document.getElementById("menuPopover")?.classList.add("hidden");
+      document.getElementById("menuBackdrop")?.classList.add("hidden");
+    };
+
+    window.openModal = function (id) {
+      document.getElementById(id)?.classList.add("active");
+    };
+
+    window.closeModal = function (id) {
+      document.getElementById(id)?.classList.remove("active");
+    };
+
+    window.closeModalOnBackdrop = function (event, id) {
+      if (event.target.id === id) {
+        closeModal(id);
+      }
+    };
+
+    function showToast(msg) {
+      const toast = document.getElementById("toast");
+      if (!toast) return;
+      toast.textContent = msg;
+      toast.classList.remove("opacity-0");
+      toast.classList.add("opacity-100");
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => {
+        toast.classList.remove("opacity-100");
+        toast.classList.add("opacity-0");
+      }, 3000);
+    }
+
+    function escapeHtml(str) {
+      if (str === null || str === undefined) return "";
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+    }
+
+    // Ensure DOM is ready before starting app
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", startApp);
+    } else {
+      startApp();
+    }
+  </script>
+</body>
+</html>
